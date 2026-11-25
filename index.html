@@ -331,7 +331,7 @@
         };
 
         // ============================================================
-        // 纯手写极简大数库
+        // 纯手写极简大数库 (修复版)
         // ============================================================
         class BigNum {
             constructor(m = 0, e = 0) {
@@ -371,6 +371,15 @@
                 const e = Math.floor(log10);
                 const m = Math.pow(10, log10 - e);
                 return new BigNum(m, e);
+            }
+            // 【补齐的方法】
+            floor() {
+                if (this.e < 15) return BigNum.from(Math.floor(this.toNumber()));
+                return this;
+            }
+            max(other) {
+                other = BigNum.from(other);
+                return this.gte(other) ? this : other;
             }
             gte(other) { other = BigNum.from(other); return this.e !== other.e ? this.e > other.e : this.m >= other.m; }
             gt(other) { return this.gte(other) && !this.eq(other); }
@@ -417,6 +426,7 @@
             { id: 19, name: '九千转', req: '转生9842次', type: 'rebirth', value: 9842 }
         ];
 
+        // 注意：这里没有修改，保持原汁原味的 50 系数和基础收益
         function getRequiredExp(levelD) {
             const x = levelD.add(1);
             const expPart = D(32).mul(D(2).pow(x.mul(0.5).sub(1)));
@@ -485,8 +495,9 @@
         function getOverclockMultiplier() { return (overclockUnlocked === 1 && overclockState === 'active') ? D(3) : D1(); }
         
         function getAutoPower() { return autoCount.mul(getAutoMultiplier()).mul(getExpMultiplier()).mul(getOverclockMultiplier()); }
+        
         function getClickPower() {
-            const base = D(1).add(manualCount);
+            const base = D(1).add(manualCount); // 原版基础收益
             const mult = getMultiplier().mul(base).mul(getExpMultiplier()).mul(getOverclockMultiplier());
             let extra = D0();
             if (rebirthRandom === 1) extra = rebirthCap.mul(Math.random()).floor();

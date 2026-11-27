@@ -318,7 +318,8 @@
             data: {},
             getItem(key) { try { return localStorage.getItem(key); } catch(e) { return this.data[key] || null; } },
             setItem(key, val) { try { localStorage.setItem(key, val); } catch(e) { this.data[key] = val; } },
-            removeItem(key) { try { localStorage.removeItem(key); } catch(e) { delete this.data[key]; } }
+            removeItem(key) { try { localStorage.removeItem(key); } catch(e) { delete this.data[key]; } },
+            clear() { try { localStorage.clear(); } catch(e) {} this.data = {}; }
         };
 
         class BigNum {
@@ -442,6 +443,9 @@
         let achievements = new Array(ACHIEVEMENTS.length).fill(false);
         let lastSaveTime = Date.now(), lastAutoTick = Date.now();
         const TICK_INTERVAL = 50;
+
+        // 硬重置标志：置位后禁止任何写入存档的操作，避免 beforeunload / 定时存盘把旧进度写回
+        let isResetting = false;
 
         const $ = id => document.getElementById(id);
         
@@ -899,6 +903,7 @@
         }
 
         function saveGame() {
+            if (isResetting) return; // 重置流程中禁止写回存档
             SafeStorage.setItem('expSim_v573', JSON.stringify(getSaveData()));
             lastSaveTime = Date.now();
         }
@@ -962,10 +967,14 @@
         });
         
         $('resetBtn').addEventListener('click', () => {
-            if (confirm('⚠️ 确定要清空所有进度吗？此操作不可恢复！')) {
-                SafeStorage.removeItem('expSim_v573');
-                location.reload();
-            }
+            // 二次确认：confirm 在部分 WebView 中返回 undefined，这里做兜底判断
+            const ok = confirm('⚠️ 确定要清空所有进度吗？此操作不可恢复！');
+            if (!ok) return;
+            isResetting = true;                       // 先置位，阻止 beforeunload / 定时存盘写回
+            clearInterval(saveTimer);                  // 停掉 3 秒一次的定时存盘
+            SafeStorage.removeItem('expSim_v573');     // 清 localStorage
+            SafeStorage.clear();                       // 同时清内存兜底缓存
+            location.reload();
         });
 
         function frameLoop() {
@@ -997,7 +1006,7 @@
         const loaded = loadGame();
         if (!loaded) { render(); renderAchievements(); }
         requestAnimationFrame(frameLoop);
-        setInterval(saveGame, 3000);
+        const saveTimer = setInterval(saveGame, 3000);
         window.addEventListener('beforeunload', saveGame);
     </script>
 </body>

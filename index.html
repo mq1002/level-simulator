@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>等级模拟器 · Alpha 5.8.-1</title>
+    <title>等级模拟器 · Alpha 5.8.-0.5 极限难度版</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
         body {
@@ -106,7 +106,7 @@
 <body>
     <div class="container">
         <h1>⚡ 等级模拟器</h1>
-        <div class="sub">Alpha 5.8.-1 · 终极重制版</div>
+        <div class="sub">Alpha 5.8.-0.5 · 极限难度版</div>
 
         <div class="level-box" id="levelBox">
             <div class="level-number" id="levelDisplay">1</div>
@@ -314,25 +314,13 @@
     </div>
 
     <script>
-        // ============================================================
-        // 本地安全存储代理（防止沙盒环境报错）
-        // ============================================================
         const SafeStorage = {
             data: {},
-            getItem(key) {
-                try { return localStorage.getItem(key); } catch(e) { return this.data[key] || null; }
-            },
-            setItem(key, val) {
-                try { localStorage.setItem(key, val); } catch(e) { this.data[key] = val; }
-            },
-            removeItem(key) {
-                try { localStorage.removeItem(key); } catch(e) { delete this.data[key]; }
-            }
+            getItem(key) { try { return localStorage.getItem(key); } catch(e) { return this.data[key] || null; } },
+            setItem(key, val) { try { localStorage.setItem(key, val); } catch(e) { this.data[key] = val; } },
+            removeItem(key) { try { localStorage.removeItem(key); } catch(e) { delete this.data[key]; } }
         };
 
-        // ============================================================
-        // 纯手写极简大数库 (完美版)
-        // ============================================================
         class BigNum {
             constructor(m = 0, e = 0) {
                 if (m === 0 || !isFinite(m)) { this.m = 0; this.e = 0; return; }
@@ -372,14 +360,8 @@
                 const m = Math.pow(10, log10 - e);
                 return new BigNum(m, e);
             }
-            floor() {
-                if (this.e < 15) return BigNum.from(Math.floor(this.toNumber()));
-                return this;
-            }
-            max(other) {
-                other = BigNum.from(other);
-                return this.gte(other) ? this : other;
-            }
+            floor() { if (this.e < 15) return BigNum.from(Math.floor(this.toNumber())); return this; }
+            max(other) { other = BigNum.from(other); return this.gte(other) ? this : other; }
             gte(other) { other = BigNum.from(other); return this.e !== other.e ? this.e > other.e : this.m >= other.m; }
             gt(other) { return this.gte(other) && !this.eq(other); }
             lt(other) { return !this.gte(other); }
@@ -399,9 +381,6 @@
             return d.m.toFixed(2) + "e" + d.e;
         }
 
-        // ============================================================
-        // 游戏数据与配置
-        // ============================================================
         const ACHIEVEMENTS = [
             { id: 0, name: '初来乍到', req: '达到3级', type: 'level', value: 3 },
             { id: 1, name: '有点感觉了', req: '达到6级', type: 'level', value: 6 },
@@ -425,13 +404,24 @@
             { id: 19, name: '九千转', req: '转生9842次', type: 'rebirth', value: 9842 }
         ];
 
+        function getDifficultyMultiplier(lv) {
+            if (lv < 200) return 1.25;
+            if (lv < 400) return 2.0;
+            return 2.5 + Math.floor((lv - 400) / 100) * 0.01;
+        }
+
         function getRequiredExp(levelD) {
             const x = levelD.add(1);
             const expPart = D(32).mul(D(2).pow(x.mul(0.5).sub(1)));
             if (x.lte(3)) return expPart;
-            const powerPart = D(50).mul(D(0).add(x.sub(2)).pow(1.25));
+            
+            const lv = levelD.toNumber();
+            const diffExp = getDifficultyMultiplier(lv);
+            const powerPart = D(50).mul(D(0).add(x.sub(2)).pow(diffExp));
+            
             return expPart.lt(powerPart) ? expPart : powerPart;
         }
+        
         function getLevelCap() { return breakLimit === 1 ? D('1e15') : D(30); }
 
         let level = D(1), exp = D0(), totalExp = D0(), clicks = D0();
@@ -972,7 +962,7 @@
         });
         
         $('resetBtn').addEventListener('click', () => {
-            if (confirm('确定重置所有进度吗？此操作不可恢复！')) {
+            if (confirm('⚠️ 确定要清空所有进度吗？此操作不可恢复！')) {
                 SafeStorage.removeItem('expSim_v573');
                 location.reload();
             }

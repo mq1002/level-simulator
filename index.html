@@ -506,12 +506,19 @@
         
         // 【修复】减去历史总转生点，并防止负数
         function calculateRebirthPoints() {
-            if (level.lt(30)) return D0();
-            if (breakLimit === 0) return D1();
-            let inner = level.sub(totalPointsAfterBreak).sub(29);
-            if (inner.lt(0)) inner = D0(); 
-            return D1().add(inner.pow(1/3));
-        }
+    if (level.lt(30)) return D0(); // 30级以下没收益
+    if (breakLimit === 0) return D1(); // 未突破前，依然固定给1点
+    
+    // 如果当前等级 还没超过 (历史总转生点 + 29)，说明不够100级，直接返回 0
+    let threshold = totalPointsAfterBreak.add(29);
+    if (level.lte(threshold)) {
+        return D0(); 
+    }
+    
+    // 超过了门槛，正常计算：1 + 立方根(等级 - 历史总点 - 29)
+    let inner = level.sub(totalPointsAfterBreak).sub(29);
+    return D1().add(inner.pow(1/3));
+}
         
         function getStartLevel() {
             if (allLevel === 1) return D(45);

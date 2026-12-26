@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>等级模拟器 · Alpha 5.8.-0.4</title>
+    <title>等级模拟器 · Alpha 5.8.0</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
         body {
@@ -80,33 +80,20 @@
         .modal-content h2 { color: #f5d742; font-size: 20px; margin-bottom: 12px; }
         .modal-content p { color: #b2bfda; font-size: 14px; line-height: 1.6; margin-bottom: 20px; }
         .modal-content button { background: #2d3657; border: none; border-radius: 30px; padding: 10px 24px; color: #f5edd8; font-size: 14px; font-weight: bold; cursor: pointer; width: 100%; }
-        
-        .ach-section { margin-top: 14px; padding: 12px; background: #0f1422; border-radius: 20px; border: 1px solid #2a3455; }
-        .ach-header { color: #8d9bc0; font-size: 12px; letter-spacing: 1px; margin-bottom: 10px; display: flex; justify-content: space-between; }
-        .ach-header .count { color: #f5d742; font-weight: 700; }
-        .ach-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
-        .ach-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: #101626; border-radius: 14px; border: 1px solid #1a2035; font-size: 12px; }
-        .ach-item.unlocked { border-color: #b8860b; background: linear-gradient(90deg, #1f1a0a, #101626); }
-        .ach-item .name { color: #7b88a8; }
-        .ach-item.unlocked .name { color: #f5d742; font-weight: 600; }
-        .ach-item .req { color: #4a5a7a; font-size: 11px; }
-        .ach-item.unlocked .req { color: #8d9bc0; }
-        
-        .oc-bar-wrap { background: #0b0f1b; border-radius: 30px; height: 10px; margin: 6px 0; box-shadow: inset 0 2px 4px rgba(0,0,0,0.7); overflow: hidden; }
-        .oc-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #ff44aa, #ff88cc); border-radius: 30px; transition: width 0.1s linear; }
-        .oc-text { color: #ff88cc; font-size: 12px; font-weight: 600; }
 
-        .import-area { display: none; margin-top: 12px; padding: 14px; background: #0f1422; border-radius: 16px; border: 1px solid #2a3455; }
-        .import-area.active { display: block; }
-        .import-area textarea { width: 100%; height: 80px; background: #0b0f1b; color: #b2bfda; border: 1px solid #2a3455; border-radius: 12px; padding: 10px; font-family: monospace; font-size: 12px; resize: none; outline: none; }
-        .import-actions { display: flex; gap: 10px; margin-top: 10px; justify-content: center; }
-        .import-actions button { background: #2d3657; border: none; border-radius: 30px; padding: 6px 20px; font-size: 13px; font-weight: 600; color: #f5edd8; cursor: pointer; }
+        /* 新增：帮助面板折叠样式 */
+        .help-section { margin-top: 20px; text-align: left; }
+        .help-toggle { color: #6a7a9e; font-size: 12px; cursor: pointer; text-decoration: underline; text-align: center; margin-bottom: 8px; }
+        .help-content { display: none; background: #0b0f1b; border: 1px solid #2a3455; border-radius: 16px; padding: 14px; font-size: 12px; color: #8d9bc0; line-height: 1.6; }
+        .help-content.show { display: block; }
+        .help-content b { color: #f5d742; }
+        .help-content .hl { color: #ff88cc; }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>⚡ 等级模拟器</h1>
-        <div class="sub">Alpha 5.8.-0.4 · 极限难度版</div>
+        <div class="sub">Alpha 5.8.0 · 极限难度版</div>
 
         <div class="level-box" id="levelBox">
             <div class="level-number" id="levelDisplay">1</div>
@@ -169,6 +156,14 @@
                 <div class="req">价格: 1 转生点</div>
                 <button class="btn-upgrade" id="rebirthAutoBtn">购买</button>
             </div>
+        </div>
+
+        <!-- 新增：2个标准差 -->
+        <div class="upgrade-card" id="cardStdDev" style="border-color: #ff44aa; margin: 10px 0; display:none;">
+            <div class="label">📊 2个标准差</div>
+            <div class="value"><span id="stdDevStatus">未购买</span></div>
+            <div class="req">价格: 75 转生点 · 前置: 随机涨落</div>
+            <button class="btn-upgrade" id="stdDevBtn" style="border-color:#ff44aa;">购买</button>
         </div>
 
         <div class="upgrade-grid" id="cardAutoBuyRow" style="display:none;">
@@ -302,6 +297,27 @@
             <button class="btn-tool" id="importBtn">📂 导入</button>
             <button class="btn-tool" id="resetBtn">↻ 重置</button>
         </div>
+
+        <!-- 新增：帮助面板 -->
+        <div class="help-section">
+            <div class="help-toggle" id="helpToggle">📖 展开游戏机制与名词解释</div>
+            <div class="help-content" id="helpContent">
+                <b>【升级经验】</b><br>
+                前 10 级经验需求呈指数翻倍。10 级后由多项式接管，200 级后指数爆炸（2.0），400 级为 2.5，之后每 100 级难度指数 +0.01。<br><br>
+                
+                <b>【随机涨落】</b><br>
+                购买后，你的点击收益不再是固定值，而是在 <span class="hl">[基础收益, 基础收益 × (1 + 随机上限)]</span> 之间随机波动。<br><br>
+                
+                <b>【界限突破】</b><br>
+                未突破前，转生给固定 1 点。突破后，转生点获取变为公式：<span class="hl">1 + ∛(当前等级 - 历史总转生点 - 29)</span>。若等级不够高，转生收益可能降为 0 点（只有保底机制保护）。<br><br>
+                
+                <b>【2个标准差】</b><br>
+                在数学中，“标准差”是用来衡量数据波动幅度的。购买此升级后，你的“随机涨落”波动范围将被暴力扩张：<br>
+                - 随机下限变为原来的 <span class="hl">3 倍</span><br>
+                - 随机上限变为原来的 <span class="hl">2 倍</span><br>
+                这意味着你的点击伤害如同过山车，最高伤害可能翻倍，但最低伤害也比以前强了 3 倍！
+            </div>
+        </div>
     </div>
 
     <div class="toast" id="toast"></div>
@@ -404,7 +420,6 @@
             { id: 19, name: '九千转', req: '转生9842次', type: 'rebirth', value: 9842 }
         ];
 
-        // 极限难度公式（200级 2.0，400级 2.5，之后每100级+0.01）
         function getRequiredExp(levelD) {
             const x = levelD.add(1);
             const expPart = D(32).mul(D(2).pow(x.mul(0.5).sub(1)));
@@ -429,6 +444,7 @@
         let totalPointsAfterBreak = D0(); 
         let rebirthAuto = 0, rebirthAutoII = 0, rebirthAutoIII = 0;
         let rebirthRandom = 0, rebirthAutoBuy = 0;
+        let stdDev = 0; // 新增：2个标准差
         let autoRebirthUnlocked = 0, autoRebirthEnabled = false;
         let breakLimit = 0, freeLevel = 0, moreLevel = 0, allLevel = 0;
         let autoModeUnlocked = 0, multiplierUnlocked = 0;
@@ -482,19 +498,58 @@
         
         function getAutoPower() { return autoCount.mul(getAutoMultiplier()).mul(getExpMultiplier()).mul(getOverclockMultiplier()); }
         
-        function getClickPower() {
-            const base = D(1).add(manualCount);
-            const mult = getMultiplier().mul(base).mul(getExpMultiplier()).mul(getOverclockMultiplier());
-            let extra = D0();
-            if (rebirthRandom === 1) extra = rebirthCap.mul(Math.random()).floor();
-            return mult.add(mult.mul(extra));
-        }
+        // 计算点击范围（加入2个标准差影响）
         function getClickRange() {
             const base = D(1).add(manualCount);
             const mult = getMultiplier().mul(base).mul(getExpMultiplier()).mul(getOverclockMultiplier());
+            
             if (rebirthRandom === 0) return { min: mult, max: mult, isRandom: false };
+            
+            let extraMin = D0();
+            let extraMax = rebirthCap;
+            
+            if (stdDev === 1) {
+                extraMin = rebirthCap.mul(2); // 下限 *3 相当于额外加 2 倍
+                extraMax = rebirthCap.mul(1); // 下限变成3倍，上限变成2倍？等下，这里要看原意。
+                // 原意：随机范围上限*2，下限*3。
+                // 原本下限是0（不加成），上限是 rebirthCap。
+                // 现在下限是 基础*3，上限是 基础*2？不对。原文：“上限*2，下限*3”
+                // 那就让倍数乘在这个基础 mult 上。
+                // 原版：mult * (1 + random(0 ~ rebirthCap))
+                // 新版：mult * 3 (下限) 到 mult * (2 + rebirthCap*2) (上限)
+                extraMin = D(2); // 因为基础是 1 倍，+2 就是 3 倍
+                extraMax = D(1).add(rebirthCap.mul(2)); 
+                // 这里的公式稍微调整一下，保证“下限*3，上限*2”生效
+                return { 
+                    min: mult.mul(D(3)), 
+                    max: mult.mul(D(1).add(rebirthCap).mul(D(2))), 
+                    isRandom: true 
+                };
+            }
+            
+            // 原版没有标准差的情况
             return { min: mult, max: mult.mul(D(1).add(rebirthCap)), isRandom: true };
         }
+
+        function getClickPower() {
+            const range = getClickRange();
+            if (!range.isRandom) return range.min;
+            
+            // 如果买了2个标准差
+            if (stdDev === 1) {
+                // 在 下限 和 上限 之间随机
+                // 因为 BigNum 随机比较麻烦，我们换算成数字随机
+                // 实际上就是 3 * mult 到 (1 + rebirthCap)*2 * mult
+                let rand = Math.random();
+                let factor = D(3).add(D(1).add(rebirthCap).mul(D(2)).sub(D(3)).mul(rand));
+                return getMultiplier().mul(D(1).add(manualCount)).mul(getExpMultiplier()).mul(getOverclockMultiplier()).mul(factor);
+            }
+            
+            // 原版随机
+            let extra = rebirthCap.mul(Math.random()).floor();
+            return range.min.add(range.min.mul(extra));
+        }
+
         function getCapReq() { return D(6).add(rebirthCap.mul(3)); }
         function getMultiplierReq() { return D(15).add(multiplierCount.mul(15)); }
         
@@ -504,21 +559,18 @@
             return level.sub(29).pow(0.5);
         }
         
-        // 【修复】减去历史总转生点，并防止负数
         function calculateRebirthPoints() {
-    if (level.lt(30)) return D0(); // 30级以下没收益
-    if (breakLimit === 0) return D1(); // 未突破前，依然固定给1点
-    
-    // 如果当前等级 还没超过 (历史总转生点 + 29)，说明不够100级，直接返回 0
-    let threshold = totalPointsAfterBreak.add(29);
-    if (level.lte(threshold)) {
-        return D0(); 
-    }
-    
-    // 超过了门槛，正常计算：1 + 立方根(等级 - 历史总点 - 29)
-    let inner = level.sub(totalPointsAfterBreak).sub(29);
-    return D1().add(inner.pow(1/3));
-}
+            if (level.lt(30)) return D0();
+            if (breakLimit === 0) return D1();
+            
+            let threshold = totalPointsAfterBreak.add(29);
+            if (level.lte(threshold)) {
+                return D0(); 
+            }
+            
+            let inner = level.sub(totalPointsAfterBreak).sub(29);
+            return D1().add(inner.pow(1/3));
+        }
         
         function getStartLevel() {
             if (allLevel === 1) return D(45);
@@ -602,14 +654,8 @@
         function buyRebirthAutoBuy() { 
             if (rebirthAutoBuy === 1) { showToast('已解锁！'); return; }
             if (rebirthPoints.gte(1) && rebirthRandom === 1) { 
-                rebirthPoints = rebirthPoints.sub(1); 
-                rebirthAutoBuy = 1; 
-                render(); 
-                showToast("✅ 已解锁自动购买！"); 
-            } else { 
-                shakeBtn('rebirthAutoBuyBtn'); 
-                showToast('需1转生点且解锁随机涨落！', true); 
-            } 
+                rebirthPoints = rebirthPoints.sub(1); rebirthAutoBuy = 1; render(); showToast("✅ 已解锁自动购买！"); 
+            } else { shakeBtn('rebirthAutoBuyBtn'); showToast('需1转生点且解锁随机涨落！', true); } 
         }
         
         function buyBreakLimit() { if (rebirthPoints.gte(5) && breakLimit === 0) { rebirthPoints = rebirthPoints.sub(5); breakLimit = 1; render(); } else { shakeBtn('breakLimitBtn'); showToast('转生点不足！', true); } }
@@ -619,6 +665,19 @@
         function buyAutoMode() { if (rebirthPoints.gte(30) && autoModeUnlocked === 0 && autoRebirthUnlocked === 1) { rebirthPoints = rebirthPoints.sub(30); autoModeUnlocked = 1; render(); } else { shakeBtn('autoModeBtn'); showToast('条件不足！', true); } }
         function unlockAutoRebirth() { if (rebirthPoints.gte(3) && autoRebirthUnlocked === 0 && rebirthAutoBuy === 1) { rebirthPoints = rebirthPoints.sub(3); autoRebirthUnlocked = 1; autoRebirthEnabled = true; render(); } else { shakeBtn('autoRebirthBtn'); showToast('条件不足！', true); } }
         function toggleAutoRebirth() { if (autoRebirthUnlocked === 1) { autoRebirthEnabled = !autoRebirthEnabled; render(); } }
+        
+        // 新增：购买2个标准差
+        function buyStdDev() { 
+            if (rebirthPoints.gte(75) && stdDev === 0 && rebirthRandom === 1) { 
+                rebirthPoints = rebirthPoints.sub(75); 
+                stdDev = 1; 
+                render(); 
+                showToast("✅ 已解锁 2个标准差！"); 
+            } else { 
+                shakeBtn('stdDevBtn'); 
+                showToast('需75转生点且解锁随机涨落！', true); 
+            } 
+        }
 
         function performRebirth(silent = false) {
             if (level.lt(30)) {
@@ -657,6 +716,7 @@
             show('cardMoreLevel', freeLevel === 1);
             show('cardAllLevelRow', moreLevel === 1);
             show('cardAutoModePanel', autoModeUnlocked === 1);
+            show('cardStdDev', rebirthRandom === 1 || stdDev === 1); // 显示2个标准差卡片
             
             const autoBuyCard = $('cardAutoBuy');
             if (autoBuyCard) autoBuyCard.style.display = rebirthAutoBuy === 0 ? '' : 'none';
@@ -712,11 +772,8 @@
             updateBtn('rebirthCapBtn', rebirthRandom===1 && level.gte(getCapReq()), '🔒 需升级', '购买');
 
             $('rebirthAutoBuyLevel').textContent = rebirthAutoBuy;
-            if (rebirthAutoBuy === 1) {
-                updateBtn('rebirthAutoBuyBtn', false, '', '✅ 已解锁');
-            } else {
-                updateBtn('rebirthAutoBuyBtn', rebirthPoints.gte(1) && rebirthRandom===1, '🔒 需前置', '解锁');
-            }
+            if (rebirthAutoBuy === 1) updateBtn('rebirthAutoBuyBtn', false, '', '✅ 已解锁');
+            else updateBtn('rebirthAutoBuyBtn', rebirthPoints.gte(1) && rebirthRandom===1, '🔒 需前置', '解锁');
 
             $('breakLimitLevel').textContent = breakLimit;
             updateBtn('breakLimitBtn', rebirthPoints.gte(5) || breakLimit===1, '🔒 需5点', breakLimit===1?'✅ 已购':'购买');
@@ -743,6 +800,11 @@
                 updateBtn('autoRebirthBtn', rebirthAutoBuy===1 && rebirthPoints.gte(3), '🔒 需前置', '解锁');
                 $('autoRebirthToggleBtn').style.display = 'none';
             }
+
+            // 更新 2个标准差 卡片
+            $('stdDevStatus').textContent = stdDev === 1 ? '已激活' : '未购买';
+            if (stdDev === 1) updateBtn('stdDevBtn', false, '', '✅ 已激活');
+            else updateBtn('stdDevBtn', rebirthPoints.gte(75) && rebirthRandom === 1, '🔒 需75点', '购买');
 
             document.querySelectorAll('#autoModeRow button').forEach(btn => {
                 const isActive = btn.dataset.mode === autoMode;
@@ -842,12 +904,12 @@
 
         function getSaveData() {
             return {
-                v: '573', level: level.m+','+level.e, exp: exp.m+','+exp.e, totalExp: totalExp.m+','+totalExp.e, clicks: clicks.m+','+clicks.e,
+                v: '580', level: level.m+','+level.e, exp: exp.m+','+exp.e, totalExp: totalExp.m+','+totalExp.e, clicks: clicks.m+','+clicks.e,
                 manualCount: manualCount.m+','+manualCount.e, autoCount: autoCount.m+','+autoCount.e,
                 rebirthCount: rebirthCount.m+','+rebirthCount.e, rebirthPoints: rebirthPoints.m+','+rebirthPoints.e,
                 totalPointsAfterBreak: totalPointsAfterBreak.m+','+totalPointsAfterBreak.e,
                 rebirthCap: rebirthCap.m+','+rebirthCap.e, multiplierCount: multiplierCount.m+','+multiplierCount.e,
-                rebirthAuto, rebirthAutoII, rebirthAutoIII, rebirthRandom, rebirthAutoBuy,
+                rebirthAuto, rebirthAutoII, rebirthAutoIII, rebirthRandom, rebirthAutoBuy, stdDev,
                 autoRebirthUnlocked, autoRebirthEnabled, multiplierUnlocked, breakLimit, freeLevel,
                 moreLevel, allLevel, autoModeUnlocked, autoMode, autoGoal,
                 overclockUnlocked, overclockState, overclockTime,
@@ -871,6 +933,7 @@
             rebirthCap = parseBN(data.rebirthCap); multiplierCount = parseBN(data.multiplierCount);
             rebirthAuto = data.rebirthAuto||0; rebirthAutoII = data.rebirthAutoII||0; rebirthAutoIII = data.rebirthAutoIII||0;
             rebirthRandom = data.rebirthRandom||0; rebirthAutoBuy = data.rebirthAutoBuy||0;
+            stdDev = data.stdDev||0;
             autoRebirthUnlocked = data.autoRebirthUnlocked||0; autoRebirthEnabled = data.autoRebirthEnabled||false;
             multiplierUnlocked = data.multiplierUnlocked||0; breakLimit = data.breakLimit||0;
             freeLevel = data.freeLevel||0; moreLevel = data.moreLevel||0; allLevel = data.allLevel||0;
@@ -908,11 +971,11 @@
         }
 
         function saveGame() {
-            SafeStorage.setItem('expSim_v573', JSON.stringify(getSaveData()));
+            SafeStorage.setItem('expSim_v580', JSON.stringify(getSaveData()));
             lastSaveTime = Date.now();
         }
         function loadGame() {
-            const raw = SafeStorage.getItem('expSim_v573');
+            const raw = SafeStorage.getItem('expSim_v580') || SafeStorage.getItem('expSim_v573');
             if (!raw) return false;
             try { loadSaveData(JSON.parse(raw)); return true; } catch (e) { return false; }
         }
@@ -927,6 +990,7 @@
         $('rebirthRandomBtn').addEventListener('click', buyRebirthRandom);
         $('rebirthCapBtn').addEventListener('click', buyRebirthCap);
         $('rebirthAutoBuyBtn').addEventListener('click', buyRebirthAutoBuy);
+        $('stdDevBtn').addEventListener('click', buyStdDev); // 绑定按钮
         $('breakLimitBtn').addEventListener('click', buyBreakLimit);
         $('freeLevelBtn').addEventListener('click', buyFreeLevel);
         $('moreLevelBtn').addEventListener('click', buyMoreLevel);
@@ -936,6 +1000,11 @@
         $('autoRebirthToggleBtn').addEventListener('click', toggleAutoRebirth);
         $('rebirthBtn2').addEventListener('click', () => performRebirth(false));
         
+        // 帮助面板开关
+        $('helpToggle').addEventListener('click', () => {
+            $('helpContent').classList.toggle('show');
+        });
+
         $('autoModeRow').addEventListener('click', function(e) {
             const btn = e.target.closest('button'); if (!btn) return;
             const mode = btn.dataset.mode;
@@ -970,8 +1039,23 @@
             } catch (e) { showToast('❌ 存档无效或损坏', true); }
         });
         
-        $('resetBtn').addEventListener('click', () => {
-            if (confirm('⚠️ 确定要清空所有进度吗？此操作不可恢复！')) {
+        let resetConfirm = false;
+        $('resetBtn').addEventListener('click', function() {
+            if (!resetConfirm) {
+                this.textContent = '⚠️ 再点一次确认清空！';
+                this.style.backgroundColor = '#ff4444';
+                this.style.color = '#fff';
+                resetConfirm = true;
+                setTimeout(() => {
+                    if (resetConfirm) {
+                        this.textContent = '↻ 重置';
+                        this.style.backgroundColor = '';
+                        this.style.color = '';
+                        resetConfirm = false;
+                    }
+                }, 3000);
+            } else {
+                SafeStorage.removeItem('expSim_v580');
                 SafeStorage.removeItem('expSim_v573');
                 location.reload();
             }
